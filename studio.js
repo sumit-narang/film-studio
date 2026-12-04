@@ -1,5 +1,5 @@
-// Film studio: films app screenshots lying on a stage with a virtual camera, after almonk's Rex
-// trailer. Keyframe the camera on the timeline, tune lens / film / scene in the inspector, and
+// Film studio: films app screenshots lying on a stage with a virtual camera.
+// Keyframe the camera on the timeline, tune lens / film / scene in the inspector, and
 // render a frame-exact MP4 (WebCodecs + mp4-muxer). Projects autosave to this browser.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

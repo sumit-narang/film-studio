@@ -7,9 +7,6 @@ display's red, green and blue sub-pixels, a pull back, a rack of focus from one 
 depth of field, bloom, vignette, grain and colour fringing give it a filmed look. You keyframe the camera on
 a timeline, tune everything live, and export a frame-exact MP4.
 
-Inspired by [almonk's behind-the-scenes post](https://x.com/almonk/status/2128782424326738428) on the
-Rex launch video.
-
 ## Run it
 
 It's plain HTML and JavaScript with no build step, but it has to be served over HTTP (browsers block
