@@ -102,6 +102,26 @@ const loader = new THREE.TextureLoader();
 let phones = []; // { group, screen, shadow, tex, aspect }
 let pending = 0;
 
+/** A stand-in screen (a simple list app) for when a screenshot can't be found, e.g. a fresh clone. */
+function placeholder(title, i) {
+  const w = 585, h = 1266, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const hue = (i * 47 + 200) % 360;
+  g.fillStyle = '#f4f4f6'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#111'; g.font = '600 46px Inter, system-ui, sans-serif'; g.fillText(title || `Screen ${i + 1}`, 40, 150);
+  for (let r = 0; r < 6; r++) {
+    const y = 210 + r * 150;
+    g.fillStyle = `hsl(${(hue + r * 25) % 360} 70% 72%)`; g.beginPath(); g.roundRect(40, y, 110, 110, 22); g.fill();
+    g.fillStyle = '#cfcfd4'; g.beginPath(); g.roundRect(175, y + 18, 300 - (r % 3) * 50, 22, 11); g.fill();
+    g.fillStyle = '#e1e1e5'; g.beginPath(); g.roundRect(175, y + 58, 220 - (r % 2) * 60, 18, 9); g.fill();
+  }
+  g.fillStyle = '#111'; g.beginPath(); g.roundRect(40, h - 150, w - 80, 86, 43); g.fill();
+  g.fillStyle = '#fff'; g.font = '500 30px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Drop a screenshot', w / 2, h - 96);
+  return new THREE.CanvasTexture(c);
+}
+let missingShown = false;
+
 function buildPhones() {
   phones.forEach(p => { scene.remove(p.group); p.tex.dispose(); p.screen.geometry.dispose(); p.screen.material.dispose(); p.shadow.geometry.dispose(); p.shadow.material.dispose(); });
   phones = P.screens.map(s => {
@@ -112,7 +132,15 @@ function buildPhones() {
       ph.aspect = t.image.height / t.image.width;
       ph.screen.material.uniforms.uTex.value.set(t.image.width, t.image.height);
       layout(); requestDraw(); renderInspector();
-    }, undefined, () => { pending--; toast(`Couldn’t load ${s.title || 'a screen'}`); });
+    }, undefined, () => {
+      pending--;
+      const i = phones.indexOf(ph), tex = placeholder(s.title, i < 0 ? 0 : i);
+      ph.tex.dispose(); ph.tex = tex;
+      ph.screen.material.uniforms.map.value = tex;
+      ph.screen.material.uniforms.uTex.value.set(585, 1266);
+      requestDraw();
+      if (!missingShown) { missingShown = true; toast('Showing placeholder screens. Drop your screenshots on the window'); }
+    });
     ph.tex.anisotropy = 8;
     const uni = { ...U, map: { value: ph.tex }, uSize: { value: new THREE.Vector2(1, 1) }, uInner: { value: new THREE.Vector2(1, 1) }, uTex: { value: new THREE.Vector2(585, 1266) } };
     ph.screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: vert, fragmentShader: phoneFrag }));
@@ -586,7 +614,7 @@ function renderInspector() {
   section('screens', 'Screens', `${P.screens.length}`, g => {
     const list = div('screens');
     P.screens.forEach((sc, i) => {
-      const r = div('scr', `<img src="${sc.src}" alt=""><input type="text" value="${esc(sc.title)}"><div class="acts"><button title="Move left">↑</button><button title="Move right">↓</button><button title="Replace image">⇄</button><button title="Remove">✕</button></div>`);
+      const r = div('scr', `<img src="${sc.src}" alt="" onerror="this.style.visibility='hidden'"><input type="text" value="${esc(sc.title)}"><div class="acts"><button title="Move left">↑</button><button title="Move right">↓</button><button title="Replace image">⇄</button><button title="Remove">✕</button></div>`);
       r.querySelector('input').addEventListener('input', e => { sc.title = e.target.value; save(); });
       const [up, dn, rep, rm] = r.querySelectorAll('.acts button');
       const move = d => { const j = i + d; if (j < 0 || j >= P.screens.length) return; [P.screens[i], P.screens[j]] = [P.screens[j], P.screens[i]]; rebuild(); };
